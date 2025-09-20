@@ -9,13 +9,19 @@ const stickFigure = {
     width: 20,
     height: 60,
     speed: 5,
-    color: '#ffffff'
+    color: '#ffffff',
+    velocityY: 0,
+    isJumping: false,
+    jumpPower: -15,
+    gravity: 0.8,
+    groundY: canvas.height - 100
 };
 
 // Input handling
 const keys = {
     a: false,
-    d: false
+    d: false,
+    space: false
 };
 
 // Event listeners for keyboard input
@@ -26,6 +32,10 @@ document.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'd') {
         keys.d = true;
     }
+    if (e.code === 'Space') {
+        e.preventDefault(); // Prevent page scroll
+        keys.space = true;
+    }
 });
 
 document.addEventListener('keyup', (e) => {
@@ -34,6 +44,9 @@ document.addEventListener('keyup', (e) => {
     }
     if (e.key.toLowerCase() === 'd') {
         keys.d = false;
+    }
+    if (e.code === 'Space') {
+        keys.space = false;
     }
 });
 
@@ -57,31 +70,67 @@ function drawStickFigure() {
     ctx.lineTo(x, y + 20);
     ctx.stroke();
     
-    // Arms
+    // Arms - different positions when jumping
     ctx.beginPath();
-    ctx.moveTo(x, y - 10);
-    ctx.lineTo(x - 15, y + 5);
-    ctx.moveTo(x, y - 10);
-    ctx.lineTo(x + 15, y + 5);
+    if (stickFigure.isJumping) {
+        // Arms up when jumping
+        ctx.moveTo(x, y - 10);
+        ctx.lineTo(x - 12, y - 20);
+        ctx.moveTo(x, y - 10);
+        ctx.lineTo(x + 12, y - 20);
+    } else {
+        // Normal arm position
+        ctx.moveTo(x, y - 10);
+        ctx.lineTo(x - 15, y + 5);
+        ctx.moveTo(x, y - 10);
+        ctx.lineTo(x + 15, y + 5);
+    }
     ctx.stroke();
     
-    // Legs
+    // Legs - different positions when jumping
     ctx.beginPath();
-    ctx.moveTo(x, y + 20);
-    ctx.lineTo(x - 12, y + 40);
-    ctx.moveTo(x, y + 20);
-    ctx.lineTo(x + 12, y + 40);
+    if (stickFigure.isJumping) {
+        // Legs bent when jumping
+        ctx.moveTo(x, y + 20);
+        ctx.lineTo(x - 8, y + 35);
+        ctx.moveTo(x, y + 20);
+        ctx.lineTo(x + 8, y + 35);
+    } else {
+        // Normal leg position
+        ctx.moveTo(x, y + 20);
+        ctx.lineTo(x - 12, y + 40);
+        ctx.moveTo(x, y + 20);
+        ctx.lineTo(x + 12, y + 40);
+    }
     ctx.stroke();
 }
 
+
 // Update game state
 function update() {
-    // Handle movement
+    // Handle horizontal movement
     if (keys.a && stickFigure.x > 20) {
         stickFigure.x -= stickFigure.speed;
     }
     if (keys.d && stickFigure.x < canvas.width - 20) {
         stickFigure.x += stickFigure.speed;
+    }
+    
+    // Handle jumping
+    if (keys.space && !stickFigure.isJumping) {
+        stickFigure.velocityY = stickFigure.jumpPower;
+        stickFigure.isJumping = true;
+    }
+    
+    // Apply gravity
+    stickFigure.velocityY += stickFigure.gravity;
+    stickFigure.y += stickFigure.velocityY;
+    
+    // Ground collision
+    if (stickFigure.y >= stickFigure.groundY) {
+        stickFigure.y = stickFigure.groundY;
+        stickFigure.velocityY = 0;
+        stickFigure.isJumping = false;
     }
 }
 
@@ -100,6 +149,7 @@ function drawGround() {
     ctx.lineTo(canvas.width, canvas.height - 50);
     ctx.stroke();
 }
+
 
 // Main game loop
 function gameLoop() {
